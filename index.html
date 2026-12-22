@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Нейросеть vs Поисковик</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #111214;
+      --surface: #181a1e;
+      --surface-2: #1f2228;
+      --border: #2a2d34;
+      --text: #eceef2;
+      --muted: #9aa0aa;
+      --ai: #d98a4e;
+      --ai-dim: rgba(217, 138, 78, 0.12);
+      --search: #6ea8c4;
+      --search-dim: rgba(110, 168, 196, 0.12);
+      --good: #6ec48c;
+      --bad: #e06c6c;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+
+    .wrap {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 40px 20px 64px;
+    }
+
+    header {
+      margin-bottom: 28px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 20px;
+    }
+
+    .eyebrow {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    h1 {
+      font-size: clamp(24px, 4vw, 34px);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 15px;
+      max-width: 680px;
+    }
+
+    .search-box {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .search-box input {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 14px 16px;
+      border-radius: 8px;
+      font-size: 15px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .search-box input:focus {
+      border-color: var(--search);
+    }
+
+    .btn {
+      background: var(--text);
+      color: var(--bg);
+      border: none;
+      border-radius: 8px;
+      padding: 0 22px;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      transition: opacity 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn:hover { opacity: 0.9; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .presets {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 10px;
+      margin-bottom: 28px;
+    }
+
+    .preset {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      text-align: left;
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .preset:hover {
+      border-color: var(--muted);
+      background: var(--surface-2);
+    }
+
+    .preset.active {
+      border-color: var(--ai);
+    }
+
+    .preset-level {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    .preset-text {
+      font-size: 13px;
+      line-height: 1.35;
+      color: var(--text);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    @media (max-width: 760px) {
+      .grid { grid-template-columns: 1fr; }
+      .search-box { flex-direction: column; }
+      .btn { padding: 13px; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card.ai { border-top: 2px solid var(--ai); }
+    .card.search { border-top: 2px solid var(--search); }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .badge {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .badge.ai { background: var(--ai-dim); color: var(--ai); }
+    .badge.search { background: var(--search-dim); color: var(--search); }
+
+    .status {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .answer {
+      font-size: 14px;
+      color: var(--text);
+      white-space: pre-wrap;
+      min-height: 76px;
+    }
+
+    .answer.muted { color: var(--muted); }
+
+    .ext-link {
+      display: inline-block;
+      font-size: 13px;
+      color: var(--search);
+      text-decoration: none;
+      border-bottom: 1px dashed var(--search);
+      align-self: flex-start;
+    }
+
+    .ext-link:hover { opacity: 0.85; }
+
+    .pros-cons {
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+      display: grid;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    .pc-item {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      color: var(--muted);
+    }
+
+    .pc-sign {
+      font-family: "IBM Plex Mono", monospace;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .pc-sign.plus { color: var(--good); }
+    .pc-sign.minus { color: var(--bad); }
+
+    .table-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow-x: auto;
+      margin-top: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+
+    th, td {
+      padding: 12px 16px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    th {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      background: var(--surface-2);
+    }
+
+    td.crit { font-weight: 500; color: var(--text); }
+    td.ai-col { color: var(--ai); }
+    td.search-col { color: var(--search); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="eyebrow">Сравнение выдачи</div>
+      <h1>Нейросеть vs Поисковик</h1>
+      <p>Отправьте один запрос одновременно в языковую модель и в классический поиск, чтобы увидеть разницу в скорости, точности и проверяемости.</p>
+    </header>
+
+    <form class="search-box" id="queryForm">
+      <input
+        type="text"
+        id="queryInput"
+        placeholder="Введите запрос или выберите один из 5 готовых ниже..."
+        autocomplete="off"
+      />
+      <button type="submit" class="btn" id="submitBtn">Сравнить</button>
+    </form>
+
+    <div class="presets" id="presets"></div>
+
+    <div class="grid">
+      <section class="card ai">
+        <div class="card-head">
+          <span class="badge ai">Нейросеть</span>
+          <span class="status" id="aiStatus">Ожидание</span>
+        </div>
+        <div class="answer muted" id="aiAnswer">Выберите запрос или введите свой, чтобы получить ответ.</div>
+        <div class="pros-cons" id="aiPC"></div>
+      </section>
+
+      <section class="card search">
+        <div class="card-head">
+          <span class="badge search">Поисковик</span>
+          <span class="status" id="searchStatus">Ожидание</span>
+        </div>
+        <div class="answer muted" id="searchAnswer">Здесь появится ссылка на живую выдачу и оценка применимости поиска.</div>
+        <a class="ext-link" id="searchLink" href="https://www.google.com" target="_blank" rel="noopener" style="display:none;">
+          Открыть в Google →
+        </a>
+        <div class="pros-cons" id="searchPC"></div>
+      </section>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Критерий</th>
+            <th>Нейросеть</th>
+            <th>Поисковик</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="crit">Скорость понимания</td>
+            <td class="ai-col">Сразу готовая выжимка</td>
+            <td class="search-col">Нужно открывать ссылки</td>
+          </tr>
+          <tr>
+            <td class="crit">Актуальные события</td>
+            <td class="ai-col">Может отставать</td>
+            <td class="search-col">Индексируется в реальном времени</td>
+          </tr>
+          <tr>
+            <td class="crit">Точность цифр и ссылок</td>
+            <td class="ai-col">Возможны выдумки</td>
+            <td class="search-col">Прямые первоисточники</td>
+          </tr>
+          <tr>
+            <td class="crit">Сложные объяснения</td>
+            <td class="ai-col">Адаптирует под уровень</td>
+            <td class="search-col">Статьи общего формата</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const PRESETS = [
+      {
+        level: "01 · Бытовой",
+        query: "Чем заменить разрыхлитель для теста, если его нет дома?",
+        aiPlus: "Сразу даёт точные пропорции замены (сода + кислота).",
+        aiMinus: "Не уточняет, как поведёт себя конкретная марка муки.",
+        searchPlus: "Много проверенных кулинарных форумов и отзывов.",
+        searchMinus: "Приходится пролистывать длинные статьи с рекламой."
+      },
+      {
+        level: "02 · Объяснение",
+        query: "Объясни простыми словами, как работает индексация базы данных",
+        aiPlus: "Строит понятную аналогию (как оглавление книги) под запрос.",
+        aiMinus: "Упрощение может скрыть важные детали B-деревьев.",
+        searchPlus: "Есть схемы, документация СУБД и бенчмарки.",
+        searchMinus: "Сложнее найти объяснение ровно под ваш уровень."
+      },
+      {
+        level: "03 · Актуальное",
+        query: "Какой сейчас официальный курс доллара к рублю на сегодня?",
+        aiPlus: "Может подсказать, где смотреть официальные данные ЦБ.",
+        aiMinus: "Без веб-доступа не знает сегодняшнюю цифру.",
+        searchPlus: "Показывает свежую котировку прямо вверху выдачи.",
+        searchMinus: "Нужно различать курс ЦБ, биржи и обменников."
+      },
+      {
+        level: "04 · Проверка факта",
+        query: "В каком году и кем был подписан Вестфальский мир и какие территории перешли к Франции?",
+        aiPlus: "Быстро перечисляет дату (1648) и ключевые итоги.",
+        aiMinus: "Детали по мелким княжествам нужно перепроверять.",
+        searchPlus: "Прямой переход к энциклопедиям и текстам договоров.",
+        searchMinus: "Поиск точного абзаца занимает больше времени."
+      },
+      {
+        level: "05 · Точный / сложный",
+        query: "Какая точная погрешность измерения гравитационной постоянной G по последним данным CODATA?",
+        aiPlus: "Объясняет суть проблемы и почему G измеряют сложнее других констант.",
+        aiMinus: "Высокий риск назвать старое значение или ошибиться в разрядах.",
+        searchPlus: "Ведёт прямо на официальную таблицу NIST / CODATA.",
+        searchMinus: "Требует умения читать научные публикации и спецификации."
+      }
+    ];
+
+    const presetsEl = document.getElementById("presets");
+    const form = document.getElementById("queryForm");
+    const input = document.getElementById("queryInput");
+    const submitBtn = document.getElementById("submitBtn");
+    const aiAnswer = document.getElementById("aiAnswer");
+    const aiStatus = document.getElementById("aiStatus");
+    const aiPC = document.getElementById("aiPC");
+    const searchAnswer = document.getElementById("searchAnswer");
+    const searchStatus = document.getElementById("searchStatus");
+    const searchLink = document.getElementById("searchLink");
+    const searchPC = document.getElementById("searchPC");
+
+    function renderPC(container, plus, minus) {
+      container.innerHTML = `
+        <div class="pc-item"><span class="pc-sign plus">+</span><span>${plus}</span></div>
+        <div class="pc-item"><span class="pc-sign minus">−</span><span>${minus}</span></div>
+      `;
+    }
+
+    PRESETS.forEach((p, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "preset";
+      btn.innerHTML = `<span class="preset-level">${p.level}</span><span class="preset-text">${p.query}</span>`;
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".preset").forEach((el) => el.classList.remove("active"));
+        btn.classList.add("active");
+        input.value = p.query;
+        runQuery(p.query, p);
+      });
+      presetsEl.appendChild(btn);
+    });
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const q = input.value.trim();
+      if (!q) return;
+      document.querySelectorAll(".preset").forEach((el) => el.classList.remove("active"));
+      runQuery(q, null);
+    });
+
+    async function runQuery(query, presetMeta) {
+      submitBtn.disabled = true;
+      aiStatus.textContent = "Запрос...";
+      aiAnswer.classList.add("muted");
+      aiAnswer.textContent = "Формирую ответ...";
+
+      const gUrl = "https://www.google.com/search?q=" + encodeURIComponent(query);
+      searchStatus.textContent = "Готово";
+      searchAnswer.classList.remove("muted");
+      searchAnswer.textContent = `Прямой поиск по запросу «${query}» вернёт актуальные сайты, первоисточники и свежие данные.`;
+      searchLink.href = gUrl;
+      searchLink.style.display = "inline-block";
+
+      if (presetMeta) {
+        renderPC(aiPC, presetMeta.aiPlus, presetMeta.aiMinus);
+        renderPC(searchPC, presetMeta.searchPlus, presetMeta.searchMinus);
+      } else {
+        renderPC(
+          aiPC,
+          "Быстро формулирует связный ответ без перехода по сайтам.",
+          "Без сверки с источниками возможны неточности и устаревшие данные."
+        );
+        renderPC(
+          searchPC,
+          "Показывает реальные первоисточники, даты публикаций и свежую выдачу.",
+          "Информацию нужно собирать и фильтровать вручную."
+        );
+      }
+
+      try {
+        const res = await fetch("/api/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prompt: query })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data?.error || `Ошибка ${res.status}`);
+        }
+        aiStatus.textContent = "Готово";
+        aiAnswer.classList.remove("muted");
+        aiAnswer.textContent = data.text;
+      } catch (err) {
+        aiStatus.textContent = "Ошибка API";
+        aiAnswer.classList.add("muted");
+        aiAnswer.textContent =
+          "Не удалось обратиться к /api/ask (" +
+          err.message +
+          "). Убедитесь, что сайт развёрнут на Netlify и в настройках задана переменная GEMINI_API_KEY.";
+      } finally {
+        submitBtn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>
