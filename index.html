@@ -7,6 +7,18 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [["$", "$"], ["\\(", "\\)"]],
+        displayMath: [["$$", "$$"], ["\\[", "\\]"]]
+      },
+      options: {
+        skipHtmlTags: ["script", "noscript", "style", "textarea", "pre"]
+      }
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
   <style>
     :root {
       --bg: #111214;
@@ -422,7 +434,19 @@
       `;
     }
 
-    PRESETS.forEach((p, idx) => {
+    function normalizeTex(text) {
+      return String(text || "").replace(/\\%/g, "%");
+    }
+
+    async function typesetMath(el) {
+      if (window.MathJax?.typesetPromise) {
+        try {
+          await window.MathJax.typesetPromise([el]);
+        } catch {}
+      }
+    }
+
+    PRESETS.forEach((p) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "preset";
@@ -485,7 +509,8 @@
         }
         aiStatus.textContent = "Готово";
         aiAnswer.classList.remove("muted");
-        aiAnswer.textContent = data.text;
+        aiAnswer.textContent = normalizeTex(data.text);
+        await typesetMath(aiAnswer);
       } catch (err) {
         aiStatus.textContent = "Ошибка API";
         aiAnswer.classList.add("muted");
